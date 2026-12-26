@@ -1,52 +1,19 @@
-# Job board starter
-
-A small job board for an insiderOne work sample. It is made up: the jobs and
-companies are not real.
-
-## Run it
-
-You need Node 20 or newer. There are no packages to install.
-
-```
-npm start      # then open http://localhost:3000
-npm test       # runs the tests in test/
-```
-
-## What is here
-
-- `server.js`: the web server. `GET /api/jobs?q=` lists jobs, `/api/saved` manages saved jobs, and `GET /` serves the page.
-- `lib/jobs.js`: reading and searching the jobs.
-- `lib/saved.js`: reading, deduplicating, and atomically saving job IDs in `saved.json`.
-- `jobs.json`: the jobs.
-- `public/`: the page and its script.
-- `test/`: tests, using Node's built-in test runner.
-
-## Saved jobs
-
 ### What was built
+- **Backend API (`server.js`, `lib/saved.js`):**
+  - `GET /api/saved` joins saved IDs from `saved.json` against `jobs.json`.
+  - `POST /api/saved` validates `{ "jobId": "..." }` (16 KB limit, malformed JSON check), returns `404` for unknown IDs, `201` on first save, and `200` if already saved (no duplicates).
+  - `DELETE /api/saved/:jobId` removes a saved job ID and returns `404` if not found.
+- **Persistence:** Saved IDs are stored in `saved.json` using atomic writes (`.tmp` + `rename`) so they persist across reloads without a database.
+- **Dashboard UI (`public/index.html`, `public/app.js`):**
+  - Zero-dependency Jobie-inspired dashboard layout with a purple sidebar, view tabs (**Dashboard**, **Search Jobs**, **Saved Jobs**), and responsive design.
+  - Four live KPI stat cards (**Total Jobs**, **Saved Jobs**, **Remote Roles**, **Avg. Stipend**) computed directly from `/api/jobs` and `/api/saved`.
+  - **Save** / disabled **Saved** buttons on job cards, **Remove** buttons on saved jobs, location filter chips, and an inline error alert (`role="alert"`).
+- **Tests (`test/saved.test.js`):** Node built-in test runner tests covering empty state, save, list, duplicate handling, remove, unknown `jobId`, missing `jobId`, and malformed JSON using an isolated temp directory.
 
-- File-backed persistence in `lib/saved.js` storing deduplicated job IDs in `saved.json` with atomic temp-file writes and `ENOENT` fallback to `[]`.
-- API endpoints in `server.js`: `GET /api/saved`, `POST /api/saved` (16 KB limit, JSON validation, `201` on create / `200` on duplicate), and `DELETE /api/saved/:jobId`.
-- `createApp({ savedPath } = {})` so tests run against an isolated temp file without touching `saved.json`.
-- Frontend updates in `public/index.html` and `public/app.js` with **Save** / **Saved** buttons, a **Saved jobs** section with **Remove** buttons, and an inline `#status` alert for failed requests.
-- Tests in `test/jobs.test.js` and `test/saved.test.js` using `node:test` and `node:assert/strict`.
+### Tools used
 
-### How to run
-
-Requires Node 20 or newer, with no packages to install.
-
-```
-npm start      # open http://localhost:3000
-npm test       # run all tests in test/
-```
-
-### Key design decision
-
-`saved.json` stores only an array of `jobId` strings (written via a `.tmp` file and `rename`), and `GET /api/saved` joins those IDs against `jobs.json` in parallel via `Promise.all`. That avoids duplicating job details that could drift out of sync with `jobs.json` and prevents half-written files from corrupting saved state.
-
-### What to do next
-
-- Serialize concurrent writes in `lib/saved.js` or move to SQLite/Postgres if multiple users or processes write at the same time.
-- Add per-user accounts/auth and saved-job notes or application status.
-- Add a clean empty state for search results and brief loading/disabled feedback while requests are in flight.
-
+### Tools used
+- **VS Code -** Editing, debugging, and managing the project files.
+- **Node.js (v20+) & npm:** Running the server (`npm start`) and built-in test runner (`npm test`).
+- **PowerShell:** Running local commands, testing API endpoints, and verifying persistence.
+- **Git & GitHub:** Version control and hosting the public repository.
